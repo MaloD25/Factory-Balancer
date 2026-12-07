@@ -6,7 +6,6 @@ import networkx as nx
 import pandas as pd
 import streamlit as st
 
-from src.optimization.bottlenecks import diagnose_steps
 from src.visualization.graph import prepare_graph
 
 STATUS = {
@@ -16,6 +15,18 @@ STATUS = {
     "unknown": "Statut indéterminé",
 }
 
+LABELS = {
+    "minerai_fer": "Minerai de fer", "minerai_cuivre": "Minerai de cuivre",
+    "fer": "Plaques de fer", "cuivre": "Plaques de cuivre",
+    "fonte_fer": "Four à fer", "fonte_cuivre": "Four à cuivre",
+    "assemblage": "Assemblage de circuits", "matiere": "Matière première",
+    "boitiers": "Boîtiers", "decoupe": "Découpe", "concentre": "Concentré",
+    "melange": "Mélange", "melangeur": "Mélangeur",
+}
+
+
+def display_name(key):
+    return LABELS.get(key, key.replace("_", " ").capitalize())
 
 def number(value):
     if value is None:
@@ -35,47 +46,9 @@ def table(rows, **kwargs):
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", **kwargs)
 
 
-def result_status(result):
-    label = STATUS[result.status]
-    if result.status == "optimal":
-        st.success(label)
-    elif result.status == "infeasible":
-        st.error(label)
-    else:
-        st.warning(label)
-    if result.status == "unknown":
-        st.caption("Le solveur n’a conclu ni à la faisabilité ni à l’impossibilité dans le temps imparti.")
-
-
-def result_metrics(outcome):
-    result = outcome.result
-    result_status(result)
-    config = result.configuration
-    score, machines, duration = st.columns(3)
-    score.metric("Score pondéré", number(result.objective))
-    machines.metric("Machines affectées", sum(config.machines.values()) if config is not None else "—")
-    duration.metric("Temps CP-SAT", f"{result.seconds:.3f} s")
-    if config is not None:
-        table([{"Produit": key, "Livraison /min": number(value)} for key, value in config.delivered.items()])
-
-
-def step_rows(scenario, outcome):
-    if outcome.report is None:
-        return []
-    diagnostics = diagnose_steps(scenario, outcome.result.configuration) if outcome.report.feasible else {}
-    return [{
-        "Recette": key, "Machines": outcome.result.configuration.machines.get(key, 0),
-        "Activité (cycles/min)": number(step.activity), "Capacité": number(step.capacity),
-        "Utilisation": percent(None if step.utilization is None else step.utilization * 100),
-        "Marge": number(step.remaining), "Rendement": percent(step.efficiency * 100),
-        "État": "Saturée" if key in diagnostics and diagnostics[key].saturated else "—",
-        "Entrées à la limite": ", ".join(diagnostics[key].tight_inputs) if key in diagnostics else "—",
-    } for key, step in outcome.report.steps.items()]
-
-
 def resource_rows(report):
     return [{
-        "Ressource": key, "Prélèvement /min": number(flow.withdrawn), "Production /min": number(flow.produced),
+        "Ressource": display_name(key), "Prélèvement /min": number(flow.withdrawn), "Production /min": number(flow.produced),
         "Consommation /min": number(flow.consumed), "Livraison /min": number(flow.delivered),
         "Surplus /min": number(flow.surplus),
     } for key, flow in report.resources.items()]
@@ -96,6 +69,7 @@ def confirmed_nodes(scenario, sensitivity):
 def network_dot(scenario, config=None, *, sensitivity=(), product=None, flows=True):
     graph = prepare_graph(scenario, config)
     confirmed = confirmed_nodes(scenario, sensitivity)
+    resources = {resource.id: resource for resource in scenario.resources}
     if product is not None:
         target = ("resource", product)
         graph = graph.subgraph(nx.ancestors(graph, target) | {target})
@@ -104,21 +78,28 @@ def network_dot(scenario, config=None, *, sensitivity=(), product=None, flows=Tr
                   edge_attr={"fontname": "Arial", "fontsize": "10", "color": "#6097cd", "fontcolor": "#a8ccf5"})
     ids = {node: f"n{i}" for i, node in enumerate(graph)}
     for node, data in graph.nodes(data=True):
-        label = data["label"]
+        label = display_name(data["label"])
         color, fill, shape = "#7894ad", "#203147", "box"
         if data["kind"] == "recipe":
             color, fill = "#71839b", "#253245"
-            label += f"\n{data['machine']}"
+            label += f"\n{display_name(data['machine'])}"
             if config is not None:
-                label += f" · {config.machines.get(node[1], 0)} machine(s)"
+                machines = config.machines.get(node[1], 0)
+                label += f" · {machines} {'machine' if machines == 1 else 'machines'}"
                 if data["flow"].capacity and not data["flow"].remaining:
                     color = "#ffab68"
         elif data["final"]:
             color, fill, shape = "#5ed7ad", "#194038", "ellipse"
             if config is not None:
                 label += f"\n{number(config.delivered.get(node[1], 0))} /min livrées"
-        elif graph.in_degree(node) == 0:
+        elif graph.in_degree(node) == 0 and label != "Matière première":
             label += "\nMatière première"
+        if data["kind"] == "resource" and config is not None:
+            limit, flow = resources[node[1]], data["flow"]
+            if limit.transport == flow.consumed + flow.delivered or (
+                limit.supply and limit.supply == flow.withdrawn and not flow.surplus
+            ):
+                color = "#ffab68"
         if node in confirmed:
             color = "#ff7d87"
         dot_label = nohtml(r"\n".join(escape(line) for line in label.splitlines()))
@@ -132,14 +113,14 @@ def network_dot(scenario, config=None, *, sensitivity=(), product=None, flows=Tr
     return dot
 
 
-def show_network(scenario, configuration, *, key, sensitivity=()):
+def show_network(scenario, configuration, *, sensitivity=()):
     large = len(scenario.recipes) > 15
     products = [item.resource for item in scenario.products]
-    product = st.selectbox("Périmètre du graphe", [None, *products], index=1 if large else 0,
-                           format_func=lambda value: value if value is not None else "Réseau complet", key=f"{key}_scope")
-    flows = st.checkbox("Afficher les débits sur les flèches", value=not large, key=f"{key}_flows")
-    dot = network_dot(scenario, configuration, sensitivity=sensitivity, product=product, flows=flows)
+    product = None
+    if large and len(products) > 1:
+        product = st.selectbox("Produit à afficher", [*products, None], format_func=lambda value:
+                               display_name(value) if value is not None else "Réseau complet")
+    dot = network_dot(scenario, configuration, sensitivity=sensitivity, product=product)
     st.graphviz_chart(dot, width="stretch")
     st.caption("Rectangles · ressources et recettes  |  Ellipses vertes · produits finaux  |  "
                "Bleu · flux actif  |  Pointillés · flux nul  |  Orange · capacité saturée  |  Rouge · limite confirmée")
-    st.download_button("Télécharger le graphe DOT", dot.source, "reseau.dot", key=f"{key}_download")
