@@ -1,0 +1,68 @@
+{
+  "name": "Pertes constantes et rendement par palier",
+  "machine_budget": 3,
+  "resources": [
+    {
+      "id": "roche",
+      "supply": 40
+    },
+    {
+      "id": "concentre",
+      "supply": 0
+    },
+    {
+      "id": "cristaux",
+      "supply": 0
+    }
+  ],
+  "machines": [
+    {
+      "id": "broyeur",
+      "available": 2
+    },
+    {
+      "id": "raffinerie",
+      "available": 2
+    }
+  ],
+  "recipes": [
+    {
+      "id": "broyage",
+      "machine": "broyeur",
+      "capacity": 25,
+      "inputs": {
+        "roche": 1
+      },
+      "outputs": {
+        "concentre": 1
+      },
+      "efficiency": "4/5"
+    },
+    {
+      "id": "raffinage",
+      "machine": "raffinerie",
+      "capacity": 25,
+      "inputs": {
+        "concentre": 1
+      },
+      "outputs": {
+        "cristaux": 1
+      },
+      "efficiency": "1/2",
+      "tier": {
+        "threshold": 20,
+        "efficiency": "3/4"
+      }
+    }
+  ],
+  "products": [
+    {
+      "resource": "cristaux"
+    }
+  ],
+  "initial": {
+    "broyage": 1,
+    "raffinage": 1
+  },
+  "recipes_fictitious": true
+}

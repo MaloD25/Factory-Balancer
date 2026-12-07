@@ -1,0 +1,48 @@
+{
+  "name": "Approvisionnement et transport limités",
+  "machine_budget": 4,
+  "resources": [
+    {
+      "id": "eau",
+      "supply": 12
+    },
+    {
+      "id": "sel",
+      "supply": 10
+    },
+    {
+      "id": "solution",
+      "supply": 0,
+      "transport": 6
+    }
+  ],
+  "machines": [
+    {
+      "id": "melangeur",
+      "available": 4
+    }
+  ],
+  "recipes": [
+    {
+      "id": "melange",
+      "machine": "melangeur",
+      "capacity": 10,
+      "inputs": {
+        "eau": 2,
+        "sel": 1
+      },
+      "outputs": {
+        "solution": 1
+      }
+    }
+  ],
+  "products": [
+    {
+      "resource": "solution"
+    }
+  ],
+  "initial": {
+    "melange": 2
+  },
+  "recipes_fictitious": true
+}

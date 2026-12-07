@@ -1,0 +1,104 @@
+{
+  "name": "Modules multicouches",
+  "machine_budget": 9,
+  "resources": [
+    {
+      "id": "minerai",
+      "supply": 100
+    },
+    {
+      "id": "silice",
+      "supply": 100
+    },
+    {
+      "id": "plaques",
+      "supply": 0
+    },
+    {
+      "id": "fibre",
+      "supply": 0
+    },
+    {
+      "id": "cartes",
+      "supply": 0
+    },
+    {
+      "id": "modules",
+      "supply": 0
+    }
+  ],
+  "machines": [
+    {
+      "id": "four",
+      "available": 3
+    },
+    {
+      "id": "presse",
+      "available": 3
+    },
+    {
+      "id": "assembleur",
+      "available": 4
+    }
+  ],
+  "recipes": [
+    {
+      "id": "fonte",
+      "machine": "four",
+      "capacity": 30,
+      "inputs": {
+        "minerai": 1
+      },
+      "outputs": {
+        "plaques": 1
+      }
+    },
+    {
+      "id": "filage",
+      "machine": "presse",
+      "capacity": 20,
+      "inputs": {
+        "silice": 1
+      },
+      "outputs": {
+        "fibre": 1
+      }
+    },
+    {
+      "id": "gravure",
+      "machine": "assembleur",
+      "capacity": 16,
+      "inputs": {
+        "plaques": 1,
+        "fibre": 2
+      },
+      "outputs": {
+        "cartes": 1
+      }
+    },
+    {
+      "id": "montage",
+      "machine": "assembleur",
+      "capacity": 12,
+      "inputs": {
+        "cartes": 1,
+        "plaques": 1
+      },
+      "outputs": {
+        "modules": 1
+      }
+    }
+  ],
+  "products": [
+    {
+      "resource": "modules"
+    }
+  ],
+  "initial": {
+    "fonte": 2,
+    "filage": 3,
+    "gravure": 2,
+    "montage": 2
+  },
+  "recipes_fictitious": true
+}

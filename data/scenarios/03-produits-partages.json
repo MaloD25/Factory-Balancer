@@ -1,0 +1,65 @@
+{
+  "name": "Produits et ressources partagées",
+  "machine_budget": 4,
+  "resources": [
+    {
+      "id": "alliage",
+      "supply": 60
+    },
+    {
+      "id": "boitiers",
+      "supply": 0
+    },
+    {
+      "id": "connecteurs",
+      "supply": 0
+    }
+  ],
+  "machines": [
+    {
+      "id": "presse",
+      "available": 4
+    }
+  ],
+  "recipes": [
+    {
+      "id": "formage",
+      "machine": "presse",
+      "capacity": 20,
+      "inputs": {
+        "alliage": 2
+      },
+      "outputs": {
+        "boitiers": 1
+      }
+    },
+    {
+      "id": "decoupe",
+      "machine": "presse",
+      "capacity": 30,
+      "inputs": {
+        "alliage": 1
+      },
+      "outputs": {
+        "connecteurs": 1
+      }
+    }
+  ],
+  "products": [
+    {
+      "resource": "boitiers",
+      "weight": 3,
+      "minimum": 5
+    },
+    {
+      "resource": "connecteurs",
+      "weight": 1,
+      "minimum": 10
+    }
+  ],
+  "initial": {
+    "formage": 1,
+    "decoupe": 1
+  },
+  "recipes_fictitious": true
+}

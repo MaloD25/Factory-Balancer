@@ -1,0 +1,83 @@
+{
+  "name": "Électronique simple",
+  "machine_budget": 6,
+  "resources": [
+    {
+      "id": "minerai_fer",
+      "supply": 360
+    },
+    {
+      "id": "minerai_cuivre",
+      "supply": 360
+    },
+    {
+      "id": "fer",
+      "supply": 0
+    },
+    {
+      "id": "cuivre",
+      "supply": 0
+    },
+    {
+      "id": "circuits",
+      "supply": 0
+    }
+  ],
+  "machines": [
+    {
+      "id": "four",
+      "available": 6
+    },
+    {
+      "id": "assembleur",
+      "available": 6
+    }
+  ],
+  "recipes": [
+    {
+      "id": "fonte_fer",
+      "machine": "four",
+      "capacity": 60,
+      "inputs": {
+        "minerai_fer": 1
+      },
+      "outputs": {
+        "fer": 1
+      }
+    },
+    {
+      "id": "fonte_cuivre",
+      "machine": "four",
+      "capacity": 60,
+      "inputs": {
+        "minerai_cuivre": 1
+      },
+      "outputs": {
+        "cuivre": 1
+      }
+    },
+    {
+      "id": "assemblage",
+      "machine": "assembleur",
+      "capacity": 30,
+      "inputs": {
+        "fer": 1,
+        "cuivre": 3
+      },
+      "outputs": {
+        "circuits": 1
+      }
+    }
+  ],
+  "products": [
+    {
+      "resource": "circuits"
+    }
+  ],
+  "initial": {
+    "fonte_fer": 2,
+    "fonte_cuivre": 2,
+    "assemblage": 2
+  },
+  "recipes_fictitious": true
+}
